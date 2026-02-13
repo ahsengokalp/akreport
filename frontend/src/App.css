@@ -325,3 +325,12 @@ a {
   font-weight: 900;
   color: rgba(234,240,255,.90);
 }
+
+button.btn{
+  color: inherit;
+  background: linear-gradient(135deg, rgba(42,168,255,.20), rgba(124,58,237,.12));
+}
+button.btn:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+}

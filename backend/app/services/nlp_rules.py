@@ -1,3 +1,4 @@
+from collections import Counter
 import re
 
 CATEGORY_RULES = {
@@ -23,7 +24,7 @@ def detect_category(text: str) -> str:
                 return cat
     return "diğer"
 
-def detect_sentiment(text: str, rating: int | None) -> str:
+def detect_sentiment(text: str, rating: int | None = None) -> str:
     # rating varsa önce onu kullan (daha stabil)
     if rating is not None:
         if rating <= 2:
@@ -44,3 +45,62 @@ def detect_sentiment(text: str, rating: int | None) -> str:
     if pos and not neg:
         return "pos"
     return "neu"
+
+
+def analyze_reviews(texts):
+    sentiments = Counter()
+    cats = Counter()
+    pos_by_cat = Counter()
+    neg_by_cat = Counter()
+
+    for txt in texts:
+        normalized = txt or ""
+        s = detect_sentiment(normalized)
+        c = detect_category(normalized)
+
+        sentiments[s] += 1
+        cats[c] += 1
+
+        if s == "pos":
+            pos_by_cat[c] += 1
+        elif s == "neg":
+            neg_by_cat[c] += 1
+
+    total = len(texts)
+    totals = {
+        "reviews": total,
+        "pos": sentiments["pos"],
+        "neg": sentiments["neg"],
+        "neu": sentiments["neu"],
+    }
+
+    top_complaints = []
+    for cat, cnt in neg_by_cat.most_common(5):
+        if cnt == 0:
+            continue
+        top_complaints.append(
+            {
+                "category": cat,
+                "neg_count": cnt,
+                "neg_ratio": cnt / max(cats[cat], 1),
+            }
+        )
+
+    top_strengths = []
+    for cat, cnt in pos_by_cat.most_common(5):
+        if cnt == 0:
+            continue
+        top_strengths.append(
+            {
+                "category": cat,
+                "pos_count": cnt,
+                "pos_ratio": cnt / max(cats[cat], 1),
+            }
+        )
+
+    return {
+        "totals": totals,
+        "category_distribution": dict(cats),
+        "top_complaints": top_complaints,
+        "top_strengths": top_strengths,
+    }

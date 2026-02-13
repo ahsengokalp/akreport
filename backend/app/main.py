@@ -13,6 +13,7 @@ from app.api.v1.routes_health import router as health_router
 from app.api.v1.routes_hotels import router as hotels_router
 from app.api.v1.routes_insights import router as insights_router
 from app.api.v1.routes_reviews import router as reviews_router
+from app.api.v1 import routes_reports
 
 app = FastAPI(title=settings.APP_NAME)
 app.add_middleware(
@@ -26,3 +27,4 @@ app.include_router(health_router, prefix="/api/v1")
 app.include_router(hotels_router, prefix="/api/v1")
 app.include_router(insights_router, prefix="/api/v1")
 app.include_router(reviews_router, prefix="/api/v1")
+app.include_router(routes_reports.router, prefix="/api/v1")

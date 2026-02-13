@@ -104,6 +104,48 @@ export default function App() {
     }
   }
 
+  async function syncReviews() {
+    if (!selectedHotelId) return;
+    setLoadingInsights(true);
+    setError("");
+    try {
+      const res = await fetch(
+        `${API_BASE}/hotels/${selectedHotelId}/sync-reviews`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ count: 30 }),
+        },
+      );
+      if (!res.ok) throw new Error(`Sync failed: ${res.status}`);
+      // Sync sonrası otomatik insights çek
+      await fetchInsights(selectedHotelId);
+    } catch (e) {
+      setError(e.message || "Unknown error");
+    } finally {
+      setLoadingInsights(false);
+    }
+  }
+
+  async function runAnalyze() {
+    if (!selectedHotelId) return;
+    setLoadingInsights(true);
+    setError("");
+    try {
+      const res = await fetch(`${API_BASE}/hotels/${selectedHotelId}/analyze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!res.ok) throw new Error(`Analyze failed: ${res.status}`);
+      // Analyze sonrası otomatik insights çek
+      await fetchInsights(selectedHotelId);
+    } catch (e) {
+      setError(e.message || "Unknown error");
+    } finally {
+      setLoadingInsights(false);
+    }
+  }
+
   useEffect(() => {
     fetchHotels();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -189,6 +231,14 @@ export default function App() {
                 )}
               </select>
             </div>
+
+            <button className="btn" onClick={syncReviews} style={{ cursor: "pointer" }}>
+              <span>{loadingInsights ? "..." : "Yorumları Çek"}</span>
+            </button>
+
+            <button className="btn" onClick={runAnalyze} style={{ cursor: "pointer" }}>
+              <span>{loadingInsights ? "..." : "Analizi Güncelle"}</span>
+            </button>
 
             <a className="btn" href={pdfUrl} target="_blank" rel="noreferrer">
               <span>PDF İndir</span>

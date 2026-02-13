@@ -1,28 +1,49 @@
+from datetime import datetime, timedelta
 import random
-import time
 
-sample_reviews = [
-    ("Temizlik çok kötüydü, odalar pis kokuyordu.", 1),
-    ("Personel çok ilgili ve güler yüzlüydü.", 5),
-    ("Kahvaltı yetersizdi.", 2),
-    ("Konumu harika, her yere yakın.", 5),
-    ("Oda küçüktü ama temizdi.", 3),
-    ("Gürültüden uyuyamadık.", 1),
-    ("Fiyat performans olarak iyiydi.", 4),
+POS = [
+    "Personel çok ilgiliydi, tekrar gelirim.",
+    "Konum mükemmel, her yere yakın.",
+    "Kahvaltı çok güzeldi, çeşit boldu.",
+    "Oda temiz ve düzenliydi.",
+    "Fiyat/performans çok iyi.",
+]
+NEG = [
+    "Oda temizliği yetersizdi.",
+    "Kahvaltı zayıftı, çeşit azdı.",
+    "Gürültü vardı, uyuyamadık.",
+    "Banyo kötü kokuyordu.",
+    "Fiyat pahalı geldi.",
+]
+NEU = [
+    "Genel olarak ortalamaydı.",
+    "İdare eder, çok beklentiyle gitmeyin.",
+    "Kısa süreli konaklama için uygun.",
 ]
 
-def generate_fake_reviews(count=20):
-    reviews = []
 
+def generate_fake_reviews(hotel_name: str, count: int = 30):
+    out = []
+    now = datetime.utcnow()
     for i in range(count):
-        text, rating = random.choice(sample_reviews)
+        t = random.random()
+        if t < 0.45:
+            text = random.choice(POS)
+            rating = random.choice([4, 5])
+        elif t < 0.85:
+            text = random.choice(NEG)
+            rating = random.choice([1, 2, 3])
+        else:
+            text = random.choice(NEU)
+            rating = random.choice([3, 4])
 
-        reviews.append({
-            "author_name": f"User{i}",
-            "rating": rating,
-            "text": text,
-            "time": int(time.time()),
-            "relative_time_description": "1 gün önce"
-        })
-
-    return reviews
+        out.append(
+            {
+                "text": f"{text}",
+                "rating": rating,
+                "source": "demo",
+                "author": f"guest_{i + 1}",
+                "created_at": now - timedelta(days=random.randint(0, 120)),
+            }
+        )
+    return out

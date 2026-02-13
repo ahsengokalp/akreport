@@ -1,33 +1,42 @@
 from collections import Counter
-from fastapi import APIRouter, Depends
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.models.hotel import Hotel
 from app.models.review import Review
-from app.services.nlp_rules import detect_category, detect_sentiment
+from app.services.nlp_rules import analyze_reviews
 
 router = APIRouter(tags=["insights"])
 
+
 @router.post("/hotels/{hotel_id}/analyze")
-def analyze_hotel_reviews(hotel_id: int, db: Session = Depends(get_db)):
+def analyze(hotel_id: int, db: Session = Depends(get_db)):
     hotel = db.query(Hotel).filter(Hotel.id == hotel_id).first()
     if not hotel:
-        return {"error": "Hotel not found"}
+        raise HTTPException(status_code=404, detail="Hotel not found")
 
     reviews = db.query(Review).filter(Review.hotel_id == hotel_id).all()
+    if not reviews:
+        return {
+            "status": "ok",
+            "hotel_id": hotel_id,
+            "message": "No reviews",
+            "insights": empty_insights(),
+        }
 
-    updated = 0
-    for r in reviews:
-        cat = detect_category(r.text or "")
-        sent = detect_sentiment(r.text or "", r.rating)
-        if r.category != cat or r.sentiment != sent:
-            r.category = cat
-            r.sentiment = sent
-            updated += 1
+    insights = analyze_reviews([r.text for r in reviews])
+    return {"status": "ok", "hotel_id": hotel_id, "insights": insights}
 
-    db.commit()
-    return {"message": "analysis completed", "reviews_total": len(reviews), "updated": updated}
+
+def empty_insights():
+    return {
+        "totals": {"reviews": 0, "pos": 0, "neg": 0, "neu": 0},
+        "category_distribution": {},
+        "top_complaints": [],
+        "top_strengths": [],
+    }
 
 @router.get("/hotels/{hotel_id}/insights")
 def get_insights(hotel_id: int, db: Session = Depends(get_db)):
